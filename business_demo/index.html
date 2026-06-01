@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>不动产登记业务本体</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "Segoe UI", sans-serif;
+  color: #172033;
+  background: #f6f8fb;
+}
+.app {
+  display: grid;
+  grid-template-columns: 260px 1fr 320px;
+  grid-template-rows: 56px 1fr;
+  height: 100vh;
+}
+header {
+  grid-column: 1 / 4;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e9f0;
+}
+.brand {
+  font-size: 18px;
+  font-weight: 700;
+}
+.summary {
+  margin-left: auto;
+  color: #6b7688;
+  font-size: 13px;
+}
+aside {
+  background: #ffffff;
+  border-right: 1px solid #e5e9f0;
+  padding: 16px;
+  overflow: auto;
+}
+.side-title {
+  color: #6b7688;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+.matter {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #243047;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  text-align: left;
+}
+.matter:hover { background: #f3f6fb; }
+.matter.active {
+  background: #eaf1ff;
+  border-color: #bcd2ff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+.legend {
+  margin-top: 22px;
+  display: grid;
+  gap: 8px;
+}
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #5f6c7f;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+main {
+  position: relative;
+  overflow: hidden;
+}
+#graph {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.edge {
+  stroke: #a9b4c4;
+  stroke-width: 1.5;
+  fill: none;
+}
+.edge.focus {
+  stroke: #2563eb;
+  stroke-width: 2.5;
+}
+.edge-label {
+  font-size: 11px;
+  fill: #637083;
+  paint-order: stroke;
+  stroke: #f6f8fb;
+  stroke-width: 4px;
+}
+.node circle {
+  stroke: #ffffff;
+  stroke-width: 2px;
+  filter: drop-shadow(0 2px 5px rgba(26, 37, 60, .18));
+}
+.node text {
+  font-size: 12px;
+  fill: #1f2937;
+  paint-order: stroke;
+  stroke: #f6f8fb;
+  stroke-width: 5px;
+}
+.node.dim { opacity: .25; }
+.node.selected circle {
+  stroke: #f59e0b;
+  stroke-width: 4px;
+}
+.panel {
+  background: #ffffff;
+  border-left: 1px solid #e5e9f0;
+  padding: 18px;
+  overflow: auto;
+}
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #4b5563;
+  font-size: 12px;
+}
+.section {
+  margin-top: 20px;
+}
+.section h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #6b7688;
+}
+.rel-list {
+  display: grid;
+  gap: 8px;
+}
+.rel {
+  padding: 9px 10px;
+  background: #f8fafc;
+  border: 1px solid #e5e9f0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rel:hover { border-color: #bcd2ff; background: #f3f7ff; }
+.rel .name {
+  font-size: 14px;
+  font-weight: 650;
+}
+.rel .meta {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #6b7688;
+}
+.empty {
+  color: #8b95a5;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.toolbar {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 8px;
+}
+.tool {
+  border: 1px solid #d7deea;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 8px 11px;
+  color: #334155;
+  cursor: pointer;
+}
+.tool:hover { background: #f3f6fb; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">不动产登记业务本体</div>
+    <div class="summary" id="summary">加载中...</div>
+  </header>
+
+  <aside>
+    <div class="side-title">登记事项</div>
+    <div id="matterList"></div>
+    <div class="legend">
+      <div class="side-title">图例</div>
+      <div class="legend-row"><span class="dot" style="background:#f59e0b"></span>登记事项</div>
+      <div class="legend-row"><span class="dot" style="background:#8b5cf6"></span>流程环节</div>
+      <div class="legend-row"><span class="dot" style="background:#22c55e"></span>登记材料</div>
+      <div class="legend-row"><span class="dot" style="background:#14b8a6"></span>登记机构</div>
+      <div class="legend-row"><span class="dot" style="background:#fb7185"></span>业务规则</div>
+      <div class="legend-row"><span class="dot" style="background:#38bdf8"></span>法规条款</div>
+    </div>
+  </aside>
+
+  <main>
+    <svg id="graph"></svg>
+    <div class="toolbar">
+      <button class="tool" id="fitBtn">适配</button>
+      <button class="tool" id="resetBtn">重排</button>
+    </div>
+  </main>
+
+  <section class="panel">
+    <h2 id="detailName">请选择事项</h2>
+    <div class="badge" id="detailType">-</div>
+    <div class="section">
+      <h3>说明</h3>
+      <div class="empty" id="definition">点击左侧登记事项或图中节点查看详情。</div>
+    </div>
+    <div class="section">
+      <h3>关联关系</h3>
+      <div class="rel-list" id="relations"></div>
+    </div>
+  </section>
+</div>
+
+<script src="../deploy/d3.v7.min.js"></script>
+<script>
+const COLORS = {
+  "登记事项": "#f59e0b",
+  "办理流程": "#a855f7",
+  "流程环节": "#8b5cf6",
+  "登记材料": "#22c55e",
+  "登记机构": "#14b8a6",
+  "业务主体": "#86efac",
+  "业务结果": "#06b6d4",
+  "业务规则": "#fb7185",
+  "不动产客体": "#64748b",
+  "法规条款": "#38bdf8"
+};
+
+let data, nodes, edges, nodeById, simulation, selectedId;
+const svg = d3.select("#graph");
+const root = svg.append("g");
+const edgeLayer = root.append("g");
+const labelLayer = root.append("g");
+const nodeLayer = root.append("g");
+const zoom = d3.zoom().scaleExtent([0.4, 3]).on("zoom", e => root.attr("transform", e.transform));
+svg.call(zoom);
+
+function width() { return document.querySelector("main").clientWidth; }
+function height() { return document.querySelector("main").clientHeight; }
+
+async function init() {
+  data = await fetch("business_data.json").then(r => r.json());
+  nodes = data.nodes.map(n => ({...n}));
+  edges = data.edges.map(e => ({...e}));
+  nodeById = new Map(nodes.map(n => [n.id, n]));
+
+  document.getElementById("summary").textContent = `${data.meta.nodes_count} 节点 · ${data.meta.edges_count} 关系`;
+  buildMatterList();
+  draw();
+  selectNode("不动产登记");
+}
+
+function buildMatterList() {
+  const list = document.getElementById("matterList");
+  const matters = nodes
+    .filter(n => n.type === "登记事项")
+    .sort((a, b) => {
+      if (a.name === "不动产登记") return -1;
+      if (b.name === "不动产登记") return 1;
+      return a.name.localeCompare(b.name, "zh-CN");
+    });
+  list.innerHTML = "";
+  matters.forEach(n => {
+    const button = document.createElement("button");
+    button.className = "matter";
+    button.dataset.id = n.id;
+    button.innerHTML = `<span>${n.name}</span>`;
+    button.onclick = () => selectNode(n.id);
+    list.appendChild(button);
+  });
+}
+
+function draw() {
+  const link = edgeLayer.selectAll("path").data(edges).enter()
+    .append("path")
+    .attr("class", "edge");
+
+  const edgeLabel = labelLayer.selectAll("text").data(edges).enter()
+    .append("text")
+    .attr("class", "edge-label")
+    .text(d => d.relation);
+
+  const node = nodeLayer.selectAll("g").data(nodes).enter()
+    .append("g")
+    .attr("class", "node")
+    .call(d3.drag()
+      .on("start", dragStart)
+      .on("drag", dragged)
+      .on("end", dragEnd));
+
+  node.append("circle")
+    .attr("r", d => d.type === "登记事项" ? 17 : d.type === "业务规则" ? 13 : 11)
+    .attr("fill", d => COLORS[d.type] || "#94a3b8");
+
+  node.append("text")
+    .attr("x", 15)
+    .attr("y", 4)
+    .text(d => d.name.length > 12 ? d.name.slice(0, 12) + "..." : d.name);
+
+  node.on("click", (_, d) => selectNode(d.id));
+
+  simulation = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(edges).id(d => d.id).distance(d => {
+      if (d.relation === "前置环节") return 110;
+      if (d.relation === "必要材料") return 130;
+      return 100;
+    }).strength(0.75))
+    .force("charge", d3.forceManyBody().strength(-520))
+    .force("center", d3.forceCenter(width() / 2, height() / 2))
+    .force("collision", d3.forceCollide().radius(46))
+    .on("tick", () => {
+      link.attr("d", d => curvedPath(d.source, d.target));
+      edgeLabel
+        .attr("x", d => (d.source.x + d.target.x) / 2)
+        .attr("y", d => (d.source.y + d.target.y) / 2 - 6);
+      node.attr("transform", d => `translate(${d.x},${d.y})`);
+    });
+
+  setTimeout(fit, 700);
+}
+
+function curvedPath(source, target) {
+  const dx = target.x - source.x;
+  const dy = target.y - source.y;
+  const dr = Math.sqrt(dx * dx + dy * dy) * 1.15;
+  return `M${source.x},${source.y}A${dr},${dr} 0 0,1 ${target.x},${target.y}`;
+}
+
+function selectNode(id) {
+  selectedId = id;
+  const node = nodeById.get(id);
+  if (!node) return;
+
+  document.querySelectorAll(".matter").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.id === id);
+  });
+
+  const related = new Set([id]);
+  edges.forEach(e => {
+    const source = typeof e.source === "object" ? e.source.id : e.source;
+    const target = typeof e.target === "object" ? e.target.id : e.target;
+    if (source === id) related.add(target);
+    if (target === id) related.add(source);
+  });
+
+  nodeLayer.selectAll(".node")
+    .classed("selected", d => d.id === id)
+    .classed("dim", d => !related.has(d.id));
+
+  edgeLayer.selectAll(".edge")
+    .classed("focus", d => d.source.id === id || d.target.id === id)
+    .style("opacity", d => d.source.id === id || d.target.id === id ? 1 : .18);
+
+  showDetail(node);
+}
+
+function showDetail(node) {
+  document.getElementById("detailName").textContent = node.name;
+  document.getElementById("detailType").textContent = node.type;
+  document.getElementById("definition").textContent = node.definition || "暂无定义，当前展示其业务关系。";
+
+  const list = document.getElementById("relations");
+  const rels = edges
+    .filter(e => e.source.id === node.id || e.target.id === node.id)
+    .map(e => {
+      const outgoing = e.source.id === node.id;
+      const other = outgoing ? e.target : e.source;
+      return { relation: e.relation, other, outgoing };
+    })
+    .sort((a, b) => a.relation.localeCompare(b.relation, "zh-CN"));
+
+  if (!rels.length) {
+    list.innerHTML = `<div class="empty">暂无关联关系。</div>`;
+    return;
+  }
+
+  list.innerHTML = "";
+  rels.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "rel";
+    div.innerHTML = `
+      <div class="name">${item.other.name}</div>
+      <div class="meta">${item.outgoing ? "本节点" : item.other.name} ${item.outgoing ? item.relation : "被" + item.relation} ${item.outgoing ? item.other.name : "本节点"}</div>
+    `;
+    div.onclick = () => selectNode(item.other.id);
+    list.appendChild(div);
+  });
+}
+
+function fit() {
+  const bounds = root.node().getBBox();
+  if (!bounds.width || !bounds.height) return;
+  const fullWidth = width();
+  const fullHeight = height();
+  const scale = Math.min(fullWidth / bounds.width, fullHeight / bounds.height) * 0.82;
+  const tx = fullWidth / 2 - scale * (bounds.x + bounds.width / 2);
+  const ty = fullHeight / 2 - scale * (bounds.y + bounds.height / 2);
+  svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(scale));
+}
+
+function dragStart(event, d) {
+  if (!event.active) simulation.alphaTarget(0.25).restart();
+  d.fx = d.x;
+  d.fy = d.y;
+}
+function dragged(event, d) {
+  d.fx = event.x;
+  d.fy = event.y;
+}
+function dragEnd(event, d) {
+  if (!event.active) simulation.alphaTarget(0);
+  d.fx = null;
+  d.fy = null;
+}
+
+document.getElementById("fitBtn").onclick = fit;
+document.getElementById("resetBtn").onclick = () => {
+  nodes.forEach(n => { n.fx = null; n.fy = null; });
+  simulation.alpha(1).restart();
+};
+
+window.addEventListener("resize", () => {
+  simulation.force("center", d3.forceCenter(width() / 2, height() / 2));
+  simulation.alpha(.4).restart();
+});
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Local/editor state
+.vscode/
+__pycache__/
+*.py[cod]
+*.log
+
+# Source documents and generated extraction data
+L1_上位法律层/
+L2_行政法规与司法解释层/
+L3_部门规章与规范性文件层/
+L4_技术标准层/
+__mineru_stage_*/
+output/
+temp/
+
+# Large/generated assets and local data
+*.pdf
+*.csv
+*.json
+
+# Local secrets
+.env
+*.env
